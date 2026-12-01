@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Assistant\Dates\DueDateResolver;
+use App\Assistant\Support\TaskPresenter;
 use App\Assistant\Support\TitleNormalizer;
 use App\Assistant\Validation\InterpretationValidator;
 use Illuminate\Support\ServiceProvider;
@@ -20,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DueDateResolver::class, fn () => DueDateResolver::fromConfig());
         $this->app->singleton(InterpretationValidator::class, fn () => InterpretationValidator::fromConfig());
         $this->app->singleton(TitleNormalizer::class, fn () => TitleNormalizer::fromConfig());
+        $this->app->singleton(TaskPresenter::class, fn () => TaskPresenter::fromConfig());
     }
 
     public function boot(): void

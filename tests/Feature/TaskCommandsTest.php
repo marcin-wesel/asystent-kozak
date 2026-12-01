@@ -154,7 +154,7 @@ it('task:show pokazuje zapis w UTC obok terminu w strefie uzytkownika', function
     $this->artisan('task:add', ['polecenie' => ['jutro rano zapłacić za prąd']])->assertSuccessful();
 
     $this->artisan('task:show', ['id' => Task::sole()->id])
-        ->expectsOutputToContain('02.12.2026 08:00')   // strefa uzytkownika
+        ->expectsOutputToContain('2 grudnia 08:00')     // strefa uzytkownika
         ->expectsOutputToContain('2026-12-01 23:00 UTC') // zapis w bazie
         ->assertSuccessful();
 });

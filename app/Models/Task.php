@@ -71,6 +71,19 @@ class Task extends Model
     }
 
     /**
+     * Odhaczenie przez pomylke musi dac sie cofnac. Zadanie wraca do stanu
+     * otwartego, a nie do weryfikacji - powod weryfikacji, jesli byl, zostal
+     * juz raz obejrzany przez czlowieka.
+     */
+    public function reopen(): void
+    {
+        $this->update([
+            'status' => TaskStatus::Open,
+            'completed_at' => null,
+        ]);
+    }
+
+    /**
      * Termin w strefie uzytkownika. W bazie trzymamy UTC, czlowiekowi
      * pokazujemy jego wlasna godzine - przeliczenie jest w jednym miejscu.
      */
