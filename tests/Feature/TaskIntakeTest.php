@@ -352,31 +352,36 @@ it('zadaje ogolne pytanie, gdy model nie podal zadnego', function () {
 // --- zagajenie asystenta -----------------------------------------------
 
 it('nie wpuszcza zagajenia do tytulu, nawet gdy model je przepisze', function () {
+    // Imie bierzemy z konfiguracji, zeby test przezyl kazda zmiane nazwy.
+    $name = config('assistant.name');
+
     // Model zignorowal prompt i zwrocil tytul z zagajeniem. Normalizator
     // w kodzie jest siatka bezpieczenstwa dokladnie na taki przypadek.
     aiReturns([
-        'title' => 'Hej Stefan, odebrać paczkę',
+        'title' => "Hej {$name}, odebrać paczkę",
         'due' => ['anchor' => 'tomorrow', 'part_of_day' => 'after_work'],
         'confidence' => 'high',
     ]);
 
-    $result = capture('hej Stefan, jutro po pracy odebrać paczkę', '2026-12-01 10:00');
+    $result = capture("hej {$name}, jutro po pracy odebrać paczkę", '2026-12-01 10:00');
 
     expect($result->task->title)->toBe('Odebrać paczkę')
         ->and(localDueOf($result->task))->toBe('2026-12-02 17:00')
         // oryginalne polecenie zachowuje zagajenie - to jest zapis tego,
         // co uzytkownik faktycznie powiedzial
-        ->and($result->task->original_input)->toBe('hej Stefan, jutro po pracy odebrać paczkę');
+        ->and($result->task->original_input)->toBe("hej {$name}, jutro po pracy odebrać paczkę");
 });
 
 it('zostawia imie w tytule, gdy zadanie dotyczy czlowieka', function () {
+    $name = config('assistant.name');
+
     aiReturns([
-        'title' => 'Zadzwonić do Stefana',
+        'title' => "Zadzwonić do {$name}a",
         'due' => ['anchor' => 'next_weekday', 'weekday' => 5],
         'confidence' => 'high',
     ]);
 
-    $result = capture('hej Stefan, przypomnij mi w piątek o telefonie do Stefana', '2026-12-01 10:00');
+    $result = capture("hej {$name}, przypomnij mi w piątek o telefonie do {$name}a", '2026-12-01 10:00');
 
-    expect($result->task->title)->toBe('Zadzwonić do Stefana');
+    expect($result->task->title)->toBe("Zadzwonić do {$name}a");
 });

@@ -109,3 +109,48 @@ it('dziala bez skonfigurowanego imienia', function () {
     expect($titles->normalize('Stefan ma urodziny'))->toBe('Stefan ma urodziny')
         ->and($titles->normalize('przypomnij mi, żebym kupił mleko'))->toBe('Kupił mleko');
 });
+
+// --- kolizje specyficzne dla imienia "Kozak" ----------------------------
+
+/**
+ * "Kozak" ma dwie pulapki, ktorych zwykle imie nie ma: "kozaki" to butty,
+ * a Kozak to czeste nazwisko. Dlatego samo imie bez zagajenia i bez
+ * przecinka nie moze byc obcinane - te testy tego pilnuja.
+ */
+function kozak(): TitleNormalizer
+{
+    return new TitleNormalizer(
+        maxLength: 40,
+        assistantName: 'Kozak',
+        wakeGreetings: ['hej', 'hey', 'ok', 'cześć'],
+    );
+}
+
+it('obcina zagajenie "hej Kozak"', function (string $input, string $expected) {
+    expect(kozak()->normalize($input))->toBe($expected);
+})->with([
+    ['hej Kozak, odebrać paczkę', 'Odebrać paczkę'],
+    ['Hej Kozak zapłacić rachunki', 'Zapłacić rachunki'],
+    ['ok Kozak, umyć auto', 'Umyć auto'],
+    ['Kozak, wynieść śmieci', 'Wynieść śmieci'],
+]);
+
+it('NIE rusza zadania o kozakach jako butach', function (string $input, string $expected) {
+    expect(kozak()->normalize($input))->toBe($expected);
+})->with([
+    ['kupić kozaki na zimę', 'Kupić kozaki na zimę'],
+    ['Kozaki do szewca', 'Kozaki do szewca'],
+    ['oddać kozaki do naprawy', 'Oddać kozaki do naprawy'],
+]);
+
+it('NIE rusza zadania o czlowieku o nazwisku Kozak', function (string $input, string $expected) {
+    expect(kozak()->normalize($input))->toBe($expected);
+})->with([
+    ['zadzwonić do Kozaka', 'Zadzwonić do Kozaka'],
+    ['spotkanie z panem Kozakiem', 'Spotkanie z panem Kozakiem'],
+    ['Kozak ma urodziny w piątek', 'Kozak ma urodziny w piątek'],
+]);
+
+it('rozroznia zagajenie od nazwiska w jednym zdaniu', function () {
+    expect(kozak()->normalize('hej Kozak, zadzwonić do Kozaka'))->toBe('Zadzwonić do Kozaka');
+});

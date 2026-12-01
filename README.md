@@ -1,4 +1,4 @@
-# Asystent Stefan
+# Asystent Kozak
 
 Zamienia polecenie w naturalnym języku na zadanie w bazie danych — z poprawnie
 zrozumianym terminem, i bez zapisywania śmieci, gdy model się pomyli.
@@ -10,7 +10,7 @@ frontendu — tylko obsługa z terminala.
 
 Podział pracy między AI i kodem jest tu najważniejszą decyzją projektową.
 
-Możesz zwrócić się do niego po imieniu, jak do Siri — „hej Stefan, jutro po
+Możesz zwrócić się do niego po imieniu, jak do Siri — „hej Kozak, jutro po
 pracy odebrać paczkę". Zagajenie nie trafia do tytułu zadania.
 
 **AI dostaje** polecenie, dzisiejszą datę i dzień tygodnia. **AI zwraca** tylko to,
@@ -71,15 +71,21 @@ zadania. Obcinamy tylko **wołacz** — zagajenie albo imię z przecinkiem:
 
 | polecenie | tytuł | dlaczego |
 |---|---|---|
-| hej Stefan, odebrać paczkę | Odebrać paczkę | wołacz na początku = zagajenie |
-| Stefan, umyć auto | Umyć auto | przecinek zdradza wołacz |
-| Stefan ma urodziny w piątek | Stefan ma urodziny | podmiot = człowiek, zostaje |
-| zadzwonić do Stefana | Zadzwonić do Stefana | dopełnienie = człowiek |
-| hej Stefan, zadzwonić do Stefana | Zadzwonić do Stefana | jedno i drugie w jednym zdaniu |
+| hej Kozak, odebrać paczkę | Odebrać paczkę | wołacz na początku = zagajenie |
+| Kozak, umyć auto | Umyć auto | przecinek zdradza wołacz |
+| **kupić kozaki na zimę** | **Kupić kozaki na zimę** | kozaki to buty, nie asystent |
+| **zadzwonić do Kozaka** | **Zadzwonić do Kozaka** | Kozak to też nazwisko |
+| hej Kozak, oddać Kozakowi wiertarkę | Oddać Kozakowi wiertarkę | zagajenie i człowiek w jednym zdaniu |
+
+Dlatego obcinamy **wyłącznie** zagajenie („hej Kozak") albo imię z przecinkiem
+(„Kozak,"). Samo imię bez jednego z tych sygnałów zostaje — przy tej nazwie to
+nie ostrożność, a konieczność: „kozaki" to codzienne słowo, a Kozak to częste
+nazwisko.
 
 Imię i lista zagajeń siedzą w `config/assistant.php` (`name`,
 `wake_greetings`) — zmiana imienia to jedna zmienna w `.env`, bez szukania
-po szablonach i promptach.
+po szablonach i promptach. Nazwa nie jest wypalona w zbudowanym bundlu JS,
+więc zmiana nie wymaga `npm run build`.
 
 ### Domknięcie dialogu
 
@@ -114,7 +120,7 @@ W `.env` ustaw klucz z [openrouter.ai/keys](https://openrouter.ai/keys):
 AI_PROVIDER=openrouter
 OPENROUTER_API_KEY=sk-or-v1-...
 ASSISTANT_AI_MODEL=openai/gpt-6-luna
-ASSISTANT_NAME=Stefan
+ASSISTANT_NAME=Kozak
 ASSISTANT_TIMEZONE=Asia/Tokyo
 ```
 
@@ -125,7 +131,7 @@ Klucze API żyją wyłącznie w `.env`, który jest w `.gitignore`.
 ```bash
 # dodanie zadania z polecenia w naturalnym języku
 php artisan task:add "przypomnij mi w piątek, żebym zadzwonił do Kasi"
-php artisan task:add "hej Stefan, jutro po pracy odebrać paczkę"
+php artisan task:add "hej Kozak, jutro po pracy odebrać paczkę"
 php artisan task:add "jutro rano zapłacić za prąd" --raw   # + surowa odpowiedź modelu
 
 # lista uporządkowana po terminie (zadania bez terminu na końcu)
@@ -178,7 +184,7 @@ resolver — prompt nie może się rozjechać z implementacją.
 ./vendor/bin/pest
 ```
 
-111 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
+122 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
 zafake'owane przez `TaskInterpreterAgent::fake()`. Dzięki temu testy sprawdzają
 też te odpowiedzi, których od prawdziwego modelu trudno się doczekać: brak
 tytułu, nieznany `anchor`, dzień tygodnia numer 9, próbę ustawienia statusu
@@ -192,8 +198,8 @@ Przypadki brzegowe z kryteriów akceptacji:
 - model próbujący po cichu poprawić niemożliwą datę → nadal pytamy
 - runda doprecyzowania: odpowiedź nie staje się tytułem, nieudana runda nie
   kasuje ustalonego terminu, powtórnie niemożliwa data wraca z nowym pytaniem
-- zagajenie „hej Stefan" obcięte, ale „Stefan ma urodziny" nietknięte —
-  w tym oba naraz w jednym zdaniu
+- zagajenie „hej Kozak" obcięte, ale „kupić kozaki na zimę" i „zadzwonić do
+  Kozaka" nietknięte — w tym zagajenie i nazwisko naraz w jednym zdaniu
 
 ## Struktura
 

@@ -47,7 +47,7 @@ class TitleNormalizer
     /**
      * Ile razy obcinamy zagajenie z poczatku tytulu.
      *
-     * Wiecej niz raz, bo zwroty sie lancuchuja: "hej Stefan, przypomnij mi,
+     * Wiecej niz raz, bo zwroty sie lancuchuja: "hej Kozak, przypomnij mi,
      * zebym zadzwonil do Kasi" to dwa zwroty pod rzad. Limit chroni przed
      * zjedzeniem calego tytulu przy nietypowym wejsciu.
      */
@@ -96,11 +96,12 @@ class TitleNormalizer
     }
 
     /**
-     * Zwroty wywolania asystenta: "hej Stefan", "ok Stefan", "Stefan,".
+     * Zwroty wywolania asystenta: "hej Kozak", "ok Kozak", "Kozak,".
      *
-     * Samego imienia bez zagajenia i bez przecinka NIE ma na liscie celowo.
-     * "Stefan ma urodziny w piatek" to zadanie o czlowieku, nie wywolanie
-     * aplikacji - i musi przejsc przez normalizator nietkniete.
+     * Samego imienia bez zagajenia i bez przecinka NIE ma na liscie celowo -
+     * imie asystenta bywa takze trescia zadania. Przy imieniu "Kozak" sa na
+     * to dwa osobne powody: "kozaki" to butty ("kupic kozaki na zime"),
+     * a Kozak to czeste nazwisko ("zadzwonic do Kozaka").
      *
      * @param  list<string>  $greetings
      * @return list<string>
@@ -146,7 +147,7 @@ class TitleNormalizer
 
     private function stripOnce(string $title): string
     {
-        // Zagajenie najpierw: "hej Stefan, przypomnij mi..." trzeba zdjac
+        // Zagajenie najpierw: "hej <imie>, przypomnij mi..." trzeba zdjac
         // od zewnatrz, zeby odslonic zwrot pod nim.
         foreach ([...$this->wakePhrases, ...self::PREFIXES] as $prefix) {
             if (! Str::startsWith(Str::lower($title), $prefix)) {

@@ -28,7 +28,12 @@ class AssistantDemoCommand extends Command
 
     protected $description = 'Uruchom polecenia z kryteriow akceptacji na prawdziwym modelu';
 
-    /** Polecenia z kryteriow akceptacji - dokladnie w tym brzmieniu. */
+    /**
+     * Polecenia z kryteriow akceptacji - dokladnie w tym brzmieniu.
+     *
+     * {name} podstawia imie asystenta z konfiguracji, zeby zmiana imienia
+     * nie wymagala ruszania tego pliku.
+     */
     private const COMMANDS = [
         'przypomnij mi w piątek, żebym zadzwonił do Kasi',
         'jutro rano zapłacić za prąd',
@@ -36,8 +41,17 @@ class AssistantDemoCommand extends Command
         'kupić prezent na urodziny mamy za dwa tygodnie',
         'zadzwonić do hydraulika',
         'spotkanie 31 lutego o 15',
-        'hej Stefan, jutro po pracy odebrać paczkę',
+        'hej {name}, jutro po pracy odebrać paczkę',
     ];
+
+    /** @return list<string> */
+    private function commands(): array
+    {
+        return array_map(
+            fn (string $command): string => str_replace('{name}', config('assistant.name'), $command),
+            self::COMMANDS,
+        );
+    }
 
     public function handle(TaskIntake $intake): int
     {
@@ -57,7 +71,7 @@ class AssistantDemoCommand extends Command
 
         $rows = [];
 
-        foreach (self::COMMANDS as $input) {
+        foreach ($this->commands() as $input) {
             $this->line('  <fg=gray>...</> '.$input);
 
             try {

@@ -12,19 +12,21 @@ return [
     |
     */
 
-    'name' => env('ASSISTANT_NAME', 'Stefan'),
+    'name' => env('ASSISTANT_NAME', 'Kozak'),
 
     /*
     |--------------------------------------------------------------------------
     | Zagajenie
     |--------------------------------------------------------------------------
     |
-    | Slowa, po ktorych moze pasc imie asystenta: "hej Stefan", "ok Stefan".
+    | Slowa, po ktorych moze pasc imie asystenta: "hej Kozak", "ok Kozak".
     | Z tej listy i imienia powstaja zwroty obcinane z tytulu zadania - bo
-    | "hej Stefan" to wywolanie asystenta, nie tresc zadania.
+    | "hej Kozak" to wywolanie asystenta, nie tresc zadania.
     |
-    | Samo imie bez zagajenia NIE jest obcinane, zeby nie zepsuc zadan,
-    | w ktorych Stefan jest czlowiekiem ("Stefan ma urodziny w piatek").
+    | Samo imie bez zagajenia i bez przecinka NIE jest obcinane. Przy imieniu
+    | "Kozak" to nie ostroznosc, a koniecznosc: "kozaki" to butty ("kupic
+    | kozaki na zime"), a Kozak to czeste nazwisko ("zadzwonic do Kozaka").
+    | Oba musza przejsc przez normalizator nietkniete.
     |
     */
 
