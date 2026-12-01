@@ -315,3 +315,36 @@ it('zapamietuje, skad przyszlo polecenie', function () {
     expect($result->task->source)->toBe('mail')
         ->and($result->interpretation->source)->toBe('mail');
 });
+
+// --- jakosc pytania doprecyzowujacego ----------------------------------
+
+it('pyta slowami modelu, gdy ten sam sformulowal watpliwosc', function () {
+    aiReturns([
+        'title' => 'Spotkać się',
+        'due' => ['anchor' => 'absolute', 'date' => '2027-02-31', 'time' => '15:00'],
+        'confidence' => 'low',
+        'note' => 'Czy chodziło Ci o 31 lutego, mimo że taka data nie istnieje?',
+    ]);
+
+    $result = capture('spotkanie 31 lutego o 15', '2026-12-01 10:00');
+
+    // pytanie od modelu zna kontekst polecenia, wiec jest lepsze od naszego
+    expect($result->task->clarifying_question)
+        ->toBe('Czy chodziło Ci o 31 lutego, mimo że taka data nie istnieje?')
+        // powod techniczny nadal zapisany osobno
+        ->and($result->task->review_reason)->toContain('nie istnieje')
+        ->and($result->task->due_at)->toBeNull();
+});
+
+it('zadaje ogolne pytanie, gdy model nie podal zadnego', function () {
+    aiReturns([
+        'title' => 'Spotkanie',
+        'due' => ['anchor' => 'absolute', 'date' => '2027-02-31'],
+        'confidence' => 'high',
+        'note' => null,
+    ]);
+
+    $result = capture('spotkanie 31 lutego', '2026-12-01 10:00');
+
+    expect($result->task->clarifying_question)->toBe('Na kiedy mam ustawic termin?');
+});

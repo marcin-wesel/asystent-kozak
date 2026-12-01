@@ -68,7 +68,7 @@ W `.env` ustaw klucz z [openrouter.ai/keys](https://openrouter.ai/keys):
 ```ini
 AI_PROVIDER=openrouter
 OPENROUTER_API_KEY=sk-or-v1-...
-ASSISTANT_AI_MODEL=google/gemini-2.5-flash
+ASSISTANT_AI_MODEL=openai/gpt-6-luna
 ASSISTANT_TIMEZONE=Asia/Tokyo
 ```
 
@@ -125,7 +125,7 @@ resolver — prompt nie może się rozjechać z implementacją.
 ./vendor/bin/pest
 ```
 
-65 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
+69 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
 zafake'owane przez `TaskInterpreterAgent::fake()`. Dzięki temu testy sprawdzają
 też te odpowiedzi, których od prawdziwego modelu trudno się doczekać: brak
 tytułu, nieznany `anchor`, dzień tygodnia numer 9, próbę ustawienia statusu

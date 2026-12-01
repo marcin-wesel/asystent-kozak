@@ -155,7 +155,12 @@ class TaskIntake
                 'due_has_time' => false,
                 'status' => TaskStatus::NeedsReview,
                 'review_reason' => $due->problem,
-                'clarifying_question' => 'Na kiedy mam ustawic termin?',
+                // Gdy model sam sformulowal watpliwosc, jego pytanie jest
+                // zwykle lepsze od naszego ogolnego - zna kontekst polecenia.
+                // Dlatego pytamy jego slowami, a powod techniczny zostaje
+                // w review_reason.
+                'clarifying_question' => $interpretation->note
+                    ?? 'Na kiedy mam ustawic termin?',
             ]);
         }
 

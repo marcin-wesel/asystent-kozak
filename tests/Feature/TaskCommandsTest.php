@@ -170,3 +170,41 @@ it('task:log pokazuje wpisy, po ktorych nie powstalo zadanie', function () {
         ->expectsOutputToContain('blad zapytania')
         ->assertSuccessful();
 });
+
+it('pokazuje odleglosc terminu bez godziny licząc od doby do doby', function () {
+    // termin za dokladnie dwa tygodnie, godzina techniczna 9:00
+    Task::create([
+        'title' => 'Kupić prezent',
+        'original_input' => 'x',
+        'due_at' => CarbonImmutable::parse('2026-12-15 09:00', 'Asia/Tokyo')->utc(),
+        'due_has_time' => false,
+    ]);
+
+    // o 13:06 roznica to 13 dni 20 godzin; bez liczenia od doby do doby
+    // Carbon uciałby to do "za 1 tydzien"
+    Carbon::setTestNow(CarbonImmutable::parse('2026-12-01 13:06', 'Asia/Tokyo'));
+
+    $this->artisan('task:list')
+        ->expectsOutputToContain('za 2 tygodnie')
+        ->assertSuccessful();
+});
+
+it('mowi "za ile" a nie "ile po" - termin z godzina i bez', function () {
+    Task::create([
+        'title' => 'Z godzina',
+        'original_input' => 'x',
+        'due_at' => CarbonImmutable::parse('2026-12-04 17:00', 'Asia/Tokyo')->utc(),
+        'due_has_time' => true,
+    ]);
+    Task::create([
+        'title' => 'Bez godziny',
+        'original_input' => 'x',
+        'due_at' => CarbonImmutable::parse('2026-12-04 09:00', 'Asia/Tokyo')->utc(),
+        'due_has_time' => false,
+    ]);
+
+    $this->artisan('task:list')
+        ->expectsOutputToContain('za 3 dni')
+        ->doesntExpectOutputToContain('dni po')
+        ->assertSuccessful();
+});
