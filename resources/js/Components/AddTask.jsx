@@ -1,9 +1,10 @@
 import { useForm } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SparkIcon } from './Icons';
 
 const EXAMPLES = [
     'przypomnij mi w piątek, żebym zadzwonił do Kasi',
+    'hej {name}, jutro po pracy odebrać paczkę',
     'jutro rano zapłacić za prąd',
     'w poniedziałek po pracy siłownia',
     'kupić prezent na urodziny mamy za dwa tygodnie',
@@ -17,9 +18,16 @@ const EXAMPLES = [
  * aplikacji: termin wychodzi ze zdania. Dlatego placeholder pokazuje
  * przykłady, a nie etykietę „nazwa zadania".
  */
-export default function AddTask({ onCreated }) {
+export default function AddTask({ onCreated, assistantName }) {
     const input = useRef(null);
-    const [placeholder, setPlaceholder] = useState(EXAMPLES[0]);
+    // Przyklady trzymaja {name} jako miejsce na imie, zeby zmiana imienia
+    // w konfiguracji nie wymagala ruszania tego pliku.
+    const examples = useMemo(
+        () => EXAMPLES.map((example) => example.replace('{name}', assistantName)),
+        [assistantName],
+    );
+
+    const [placeholder, setPlaceholder] = useState(examples[0]);
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         command: '',
@@ -34,14 +42,14 @@ export default function AddTask({ onCreated }) {
 
         const id = setInterval(() => {
             setPlaceholder((current) => {
-                const next = EXAMPLES.indexOf(current) + 1;
+                const next = examples.indexOf(current) + 1;
 
-                return EXAMPLES[next % EXAMPLES.length];
+                return examples[next % examples.length];
             });
         }, 4200);
 
         return () => clearInterval(id);
-    }, [data.command]);
+    }, [data.command, examples]);
 
     // Cmd/Ctrl+K ustawia kursor w polu — skrót z Linear, tu w jednym miejscu.
     useEffect(() => {
@@ -131,7 +139,7 @@ export default function AddTask({ onCreated }) {
             )}
 
             <p className="mt-2 px-1 text-[12.5px] text-neutral-400 dark:text-neutral-500">
-                Pisz zwykłym zdaniem — termin wyjmę z tekstu.
+                Pisz zwykłym zdaniem — termin wyjmę z tekstu. Możesz zacząć od „hej {assistantName}".
             </p>
         </form>
     );

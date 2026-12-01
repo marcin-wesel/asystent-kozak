@@ -36,6 +36,7 @@ class AssistantDemoCommand extends Command
         'kupić prezent na urodziny mamy za dwa tygodnie',
         'zadzwonić do hydraulika',
         'spotkanie 31 lutego o 15',
+        'hej Stefan, jutro po pracy odebrać paczkę',
     ];
 
     public function handle(TaskIntake $intake): int
@@ -46,6 +47,7 @@ class AssistantDemoCommand extends Command
         }
 
         $this->newLine();
+        $this->line('  Asystent: <options=bold>'.config('assistant.name').'</>');
         $this->line('  Model:  <options=bold>'.config('assistant.ai.model').'</>'
             .' <fg=gray>(provider: '.config('ai.default').')</>');
         $this->line('  Strefa: <options=bold>'.config('assistant.timezone').'</>'

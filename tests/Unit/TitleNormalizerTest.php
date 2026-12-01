@@ -9,7 +9,11 @@ use App\Assistant\Support\TitleNormalizer;
  */
 function titles(): TitleNormalizer
 {
-    return new TitleNormalizer(maxLength: 40);
+    return new TitleNormalizer(
+        maxLength: 40,
+        assistantName: 'Stefan',
+        wakeGreetings: ['hej', 'hey', 'ok', 'cześć'],
+    );
 }
 
 it('obcina zwroty, ktore nie naleza do nazwy zadania', function (string $input, string $expected) {
@@ -56,4 +60,52 @@ it('zwraca pusty tytul, gdy nie ma z czego go zrobic', function () {
 
 it('nie zjada tresci, gdy caly tytul jest samym zwrotem wstepnym', function () {
     expect(titles()->normalize('przypomnij mi'))->toBe('Przypomnij mi');
+});
+
+// --- zagajenie asystenta ("hej Stefan") ---------------------------------
+
+it('obcina zagajenie asystenta z poczatku tytulu', function (string $input, string $expected) {
+    expect(titles()->normalize($input))->toBe($expected);
+})->with([
+    ['hej Stefan, odebrać paczkę', 'Odebrać paczkę'],
+    ['Hej Stefan odebrać paczkę', 'Odebrać paczkę'],
+    ['hey Stefan, kupić mleko', 'Kupić mleko'],
+    ['ok Stefan, zapłacić za prąd', 'Zapłacić za prąd'],
+    ['cześć Stefan, wynieść śmieci', 'Wynieść śmieci'],
+    // imie z przecinkiem to wolacz, wiec tez zagajenie
+    ['Stefan, umyć auto', 'Umyć auto'],
+]);
+
+it('obcina zagajenie i zwrot pod nim, gdy wystapia razem', function () {
+    // "hej Stefan" + "przypomnij mi, zebym" to dwa zwroty pod rzad -
+    // normalizator musi zdjac oba, nie tylko zewnetrzny
+    expect(titles()->normalize('hej Stefan, przypomnij mi, żebym zadzwonił do Kasi'))
+        ->toBe('Zadzwonił do Kasi');
+});
+
+it('NIE obcina imienia, gdy Stefan jest czlowiekiem w zadaniu', function (string $input, string $expected) {
+    expect(titles()->normalize($input))->toBe($expected);
+})->with([
+    // bez zagajenia i bez przecinka imie jest trescia zadania
+    ['Stefan ma urodziny w piątek', 'Stefan ma urodziny w piątek'],
+    ['zadzwonić do Stefana', 'Zadzwonić do Stefana'],
+    ['Stefanowi oddać wiertarkę', 'Stefanowi oddać wiertarkę'],
+    ['spotkanie ze Stefanem', 'Spotkanie ze Stefanem'],
+]);
+
+it('zostawia zadanie o Stefanie, gdy zagajenie dotyczy asystenta', function () {
+    // pierwsze "Stefan" to wywolanie aplikacji, drugie to czlowiek
+    expect(titles()->normalize('hej Stefan, zadzwonić do Stefana'))
+        ->toBe('Zadzwonić do Stefana');
+});
+
+it('nie zjada tytulu, gdy sklada sie wylacznie z zagajenia', function () {
+    expect(titles()->normalize('hej Stefan'))->toBe('Hej Stefan');
+});
+
+it('dziala bez skonfigurowanego imienia', function () {
+    $titles = new TitleNormalizer(maxLength: 40);
+
+    expect($titles->normalize('Stefan ma urodziny'))->toBe('Stefan ma urodziny')
+        ->and($titles->normalize('przypomnij mi, żebym kupił mleko'))->toBe('Kupił mleko');
 });

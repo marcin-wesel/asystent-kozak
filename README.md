@@ -1,4 +1,4 @@
-# Asystent
+# Asystent Stefan
 
 Zamienia polecenie w naturalnym języku na zadanie w bazie danych — z poprawnie
 zrozumianym terminem, i bez zapisywania śmieci, gdy model się pomyli.
@@ -9,6 +9,9 @@ frontendu — tylko obsługa z terminala.
 ## Jak to działa
 
 Podział pracy między AI i kodem jest tu najważniejszą decyzją projektową.
+
+Możesz zwrócić się do niego po imieniu, jak do Siri — „hej Stefan, jutro po
+pracy odebrać paczkę". Zagajenie nie trafia do tytułu zadania.
 
 **AI dostaje** polecenie, dzisiejszą datę i dzień tygodnia. **AI zwraca** tylko to,
 czego kod nie potrafi — rozumienie języka — w postaci ustrukturyzowanej
@@ -56,6 +59,28 @@ Gdy zapytanie do modelu w ogóle nie dojdzie (brak klucza, timeout), zadanie
 **nie powstaje** — nie znamy nawet jego tytułu — ale wpis w dzienniku z Twoim
 poleceniem zostaje, więc nic nie ginie.
 
+### Zagajenie kontra człowiek o tym samym imieniu
+
+Rozpoznanie „hej Stefan" jest deterministyczne, więc zgodnie z zasadą
+projektu żyje **w kodzie, nie tylko w promptcie**: `TitleNormalizer` obcina
+zwroty wywołania, a prompt dodatkowo o nich mówi. Kod jest siatką
+bezpieczeństwa na wypadek, gdy model zignoruje instrukcję.
+
+Pułapka, którą trzeba było rozstrzygnąć: imię asystenta może być też treścią
+zadania. Obcinamy tylko **wołacz** — zagajenie albo imię z przecinkiem:
+
+| polecenie | tytuł | dlaczego |
+|---|---|---|
+| hej Stefan, odebrać paczkę | Odebrać paczkę | wołacz na początku = zagajenie |
+| Stefan, umyć auto | Umyć auto | przecinek zdradza wołacz |
+| Stefan ma urodziny w piątek | Stefan ma urodziny | podmiot = człowiek, zostaje |
+| zadzwonić do Stefana | Zadzwonić do Stefana | dopełnienie = człowiek |
+| hej Stefan, zadzwonić do Stefana | Zadzwonić do Stefana | jedno i drugie w jednym zdaniu |
+
+Imię i lista zagajeń siedzą w `config/assistant.php` (`name`,
+`wake_greetings`) — zmiana imienia to jedna zmienna w `.env`, bez szukania
+po szablonach i promptach.
+
 ### Domknięcie dialogu
 
 Zadanie do weryfikacji ma pod pytaniem pole odpowiedzi (i komendę
@@ -89,6 +114,7 @@ W `.env` ustaw klucz z [openrouter.ai/keys](https://openrouter.ai/keys):
 AI_PROVIDER=openrouter
 OPENROUTER_API_KEY=sk-or-v1-...
 ASSISTANT_AI_MODEL=openai/gpt-6-luna
+ASSISTANT_NAME=Stefan
 ASSISTANT_TIMEZONE=Asia/Tokyo
 ```
 
@@ -99,6 +125,7 @@ Klucze API żyją wyłącznie w `.env`, który jest w `.gitignore`.
 ```bash
 # dodanie zadania z polecenia w naturalnym języku
 php artisan task:add "przypomnij mi w piątek, żebym zadzwonił do Kasi"
+php artisan task:add "hej Stefan, jutro po pracy odebrać paczkę"
 php artisan task:add "jutro rano zapłacić za prąd" --raw   # + surowa odpowiedź modelu
 
 # lista uporządkowana po terminie (zadania bez terminu na końcu)
@@ -133,6 +160,8 @@ się to sensownie użyć w skrypcie.
 `config/assistant.php` — wszystko, co zależy od nawyków użytkownika, a nie od
 logiki aplikacji:
 
+- `name` — imię asystenta; z niego powstają zwroty zagajenia
+- `wake_greetings` — słowa, po których może paść imię („hej", „ok", „cześć")
 - `timezone` — terminy liczone i wyświetlane w tej strefie, w bazie UTC
 - `parts_of_day` — na jaką godzinę tłumaczyć „rano" (8:00), „po pracy" (17:00)
 - `named_dates` — „przed świętami" → 23.12
@@ -149,7 +178,7 @@ resolver — prompt nie może się rozjechać z implementacją.
 ./vendor/bin/pest
 ```
 
-95 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
+111 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
 zafake'owane przez `TaskInterpreterAgent::fake()`. Dzięki temu testy sprawdzają
 też te odpowiedzi, których od prawdziwego modelu trudno się doczekać: brak
 tytułu, nieznany `anchor`, dzień tygodnia numer 9, próbę ustawienia statusu
@@ -163,6 +192,8 @@ Przypadki brzegowe z kryteriów akceptacji:
 - model próbujący po cichu poprawić niemożliwą datę → nadal pytamy
 - runda doprecyzowania: odpowiedź nie staje się tytułem, nieudana runda nie
   kasuje ustalonego terminu, powtórnie niemożliwa data wraca z nowym pytaniem
+- zagajenie „hej Stefan" obcięte, ale „Stefan ma urodziny" nietknięte —
+  w tym oba naraz w jednym zdaniu
 
 ## Struktura
 

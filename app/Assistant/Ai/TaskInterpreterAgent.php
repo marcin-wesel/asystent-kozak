@@ -37,6 +37,7 @@ class TaskInterpreterAgent implements Agent, HasStructuredOutput
             'now' => ($this->now ?? CarbonImmutable::now())
                 ->setTimezone(config('assistant.timezone'))
                 ->locale('pl'),
+            'assistantName' => config('assistant.name'),
             'timezone' => config('assistant.timezone'),
             'partsOfDay' => config('assistant.parts_of_day'),
             'namedDates' => config('assistant.named_dates'),

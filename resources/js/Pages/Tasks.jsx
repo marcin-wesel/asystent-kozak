@@ -20,7 +20,7 @@ const GROUPS = [
     { key: 'someday', label: 'Bez terminu', accent: 'text-neutral-500 dark:text-neutral-400' },
 ];
 
-export default function Tasks({ tasks, today, timezone }) {
+export default function Tasks({ tasks, today, timezone, assistantName }) {
     const [newIds, setNewIds] = useState([]);
     const [showDone, setShowDone] = useState(false);
 
@@ -50,8 +50,9 @@ export default function Tasks({ tasks, today, timezone }) {
             <div className="mx-auto min-h-full max-w-2xl px-5 pt-10 pb-24 sm:px-6 sm:pt-16">
                 <header className="mb-8 flex items-start justify-between gap-4">
                     <div>
-                        <h1 className="flex items-center gap-2 text-[26px] font-semibold tracking-tight text-neutral-900 dark:text-white">
-                            Asystent
+                        <h1 className="flex items-baseline gap-1.5 text-[26px] font-semibold tracking-tight text-neutral-900 dark:text-white">
+                            <span className="font-normal text-neutral-400 dark:text-neutral-500">Asystent</span>
+                            {assistantName}
                         </h1>
 
                         <p className="mt-1 text-[13.5px] text-neutral-500 dark:text-neutral-400">
@@ -74,12 +75,12 @@ export default function Tasks({ tasks, today, timezone }) {
                     <ThemeToggle />
                 </header>
 
-                <AddTask onCreated={markNew} />
+                <AddTask onCreated={markNew} assistantName={assistantName} />
 
                 {review.length > 0 && <ReviewNotice tasks={review} />}
 
                 <div className="mt-8 space-y-7">
-                    {grouped.length === 0 && done.length === 0 && <EmptyState />}
+                    {grouped.length === 0 && done.length === 0 && <EmptyState assistantName={assistantName} />}
 
                     {grouped.map((group) => (
                         <section key={group.key}>
@@ -129,7 +130,7 @@ export default function Tasks({ tasks, today, timezone }) {
     );
 }
 
-function EmptyState() {
+function EmptyState({ assistantName }) {
     return (
         <div className="rounded-2xl border border-dashed border-neutral-200 px-6 py-14 text-center dark:border-neutral-800">
             <SparkIcon className="mx-auto size-7 text-neutral-300 dark:text-neutral-700" />
@@ -137,7 +138,8 @@ function EmptyState() {
             <p className="mt-3 text-[15px] font-medium text-neutral-700 dark:text-neutral-300">Czysto</p>
 
             <p className="mx-auto mt-1 max-w-sm text-[13.5px] leading-5 text-neutral-500 dark:text-neutral-500">
-                Napisz polecenie zwykłym zdaniem — na przykład „przypomnij mi w piątek, żebym zadzwonił do Kasi".
+                Napisz polecenie zwykłym zdaniem — na przykład „hej {assistantName}, przypomnij mi w piątek,
+                żebym zadzwonił do Kasi".
             </p>
         </div>
     );

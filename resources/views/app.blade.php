@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title inertia>Asystent</title>
+    <title inertia>{{ $appName = 'Asystent '.config('assistant.name') }}</title>
+    <meta name="app-name" content="{{ $appName }}">
 
     {{-- Motyw ustawiany przed pierwszym malowaniem, zeby nie bylo mrugniecia
          jasnego tla u kogos, kto wybral ciemny. --}}

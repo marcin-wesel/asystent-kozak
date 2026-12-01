@@ -30,6 +30,7 @@ class TaskController extends Controller
                 ->locale('pl')
                 ->isoFormat('dddd, D MMMM'),
 
+            'assistantName' => config('assistant.name'),
             'timezone' => config('assistant.timezone'),
         ]);
     }

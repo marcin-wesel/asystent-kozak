@@ -4,6 +4,34 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Imie asystenta
+    |--------------------------------------------------------------------------
+    |
+    | Uzywane w interfejsie, w promptcie i do rozpoznawania zagajenia. Zmiana
+    | imienia to zmiana jednej zmiennej - nie trzeba szukac go po szablonach.
+    |
+    */
+
+    'name' => env('ASSISTANT_NAME', 'Stefan'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Zagajenie
+    |--------------------------------------------------------------------------
+    |
+    | Slowa, po ktorych moze pasc imie asystenta: "hej Stefan", "ok Stefan".
+    | Z tej listy i imienia powstaja zwroty obcinane z tytulu zadania - bo
+    | "hej Stefan" to wywolanie asystenta, nie tresc zadania.
+    |
+    | Samo imie bez zagajenia NIE jest obcinane, zeby nie zepsuc zadan,
+    | w ktorych Stefan jest czlowiekiem ("Stefan ma urodziny w piatek").
+    |
+    */
+
+    'wake_greetings' => ['hej', 'hey', 'ej', 'ok', 'okej', 'siema', 'cześć', 'czesc', 'słuchaj', 'sluchaj'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Strefa czasowa uzytkownika
     |--------------------------------------------------------------------------
     |
