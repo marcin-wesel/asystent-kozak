@@ -19,6 +19,14 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        // Port przypiety jawnie, bo domyslny 5173 zajmuje kontener Docker
+        // (ai-assistant-laravel.test-1 publikuje 127.0.0.1:5173). Bez tego
+        // Vite laduje tylko na IPv6, a wszystko, co rozwiaze "localhost" na
+        // IPv4, trafia do Dockera, ktory przyjmuje polaczenie i milczy -
+        // kazde takie zadanie wisi do timeoutu.
+        host: '127.0.0.1',
+        port: 5174,
+        strictPort: true,
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },
