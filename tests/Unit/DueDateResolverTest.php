@@ -3,6 +3,7 @@
 use App\Assistant\Dates\DueAnchor;
 use App\Assistant\Dates\DueDateResolver;
 use App\Assistant\Dates\DueSpec;
+use App\Assistant\Dates\ResolvedDue;
 use Carbon\CarbonImmutable;
 
 /**
@@ -34,7 +35,7 @@ function tokyo(string $datetime): CarbonImmutable
 }
 
 /** Termin z powrotem w strefie uzytkownika - w bazie jest UTC. */
-function localDue(\App\Assistant\Dates\ResolvedDue $due): string
+function localDue(ResolvedDue $due): string
 {
     return $due->dueAt->setTimezone('Asia/Tokyo')->format('Y-m-d H:i');
 }

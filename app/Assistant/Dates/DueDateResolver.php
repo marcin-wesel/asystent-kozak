@@ -157,9 +157,13 @@ class DueDateResolver
         // a nikt by sie o tym nie dowiedzial. checkdate() mowi "nie ma
         // takiego dnia" i zadanie idzie do weryfikacji.
         if (! checkdate((int) $month, (int) $day, (int) $year)) {
+            $monthName = CarbonImmutable::create((int) $year, (int) $month, 1)
+                ->locale('pl')
+                ->translatedFormat('F');
+
             return ResolvedDue::unresolvable(
-                "Data {$spec->date} nie istnieje w kalendarzu - ".
-                date('F', mktime(0, 0, 0, (int) $month, 1)).' nie ma '.((int) $day).' dni.'
+                "Data {$spec->date} nie istnieje w kalendarzu - {$monthName} {$year} nie ma "
+                .((int) $day).' dni.'
             );
         }
 
@@ -188,7 +192,7 @@ class DueDateResolver
     }
 
     /**
-     * @return array{0: string|null, 1: bool}  [godzina "HH:MM", czy niesie informacje od uzytkownika]
+     * @return array{0: string|null, 1: bool} [godzina "HH:MM", czy niesie informacje od uzytkownika]
      */
     private function resolveTime(DueSpec $spec): array
     {
