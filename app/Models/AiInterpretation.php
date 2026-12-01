@@ -17,6 +17,7 @@ class AiInterpretation extends Model
     protected function casts(): array
     {
         return [
+            'is_clarification' => 'boolean',
             'raw_response' => 'array',
             'validation_errors' => 'array',
             'resolved_due_at' => 'datetime',

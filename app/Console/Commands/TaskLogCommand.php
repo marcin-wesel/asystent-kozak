@@ -39,10 +39,13 @@ class TaskLogCommand extends Command
         $this->newLine();
 
         $this->table(
-            ['#', 'Polecenie', 'Zadanie', 'Model', 'ms', 'Wynik'],
+            ['#', 'Wejscie', 'Runda', 'Zadanie', 'Model', 'ms', 'Wynik'],
             $logs->map(fn (AiInterpretation $log): array => [
                 $log->id,
-                Str::limit($log->input, 40),
+                Str::limit($log->input, 36),
+                $log->is_clarification
+                    ? '<fg=cyan>doprecyzowanie</>'
+                    : '<fg=gray>polecenie</>',
                 $log->task_id ?? '<fg=red>brak</>',
                 Str::limit((string) $log->model, 24),
                 $log->duration_ms,

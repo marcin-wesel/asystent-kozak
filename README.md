@@ -56,6 +56,26 @@ Gdy zapytanie do modelu w ogóle nie dojdzie (brak klucza, timeout), zadanie
 **nie powstaje** — nie znamy nawet jego tytułu — ale wpis w dzienniku z Twoim
 poleceniem zostaje, więc nic nie ginie.
 
+### Domknięcie dialogu
+
+Zadanie do weryfikacji ma pod pytaniem pole odpowiedzi (i komendę
+`task:answer` w terminalu). Odpowiedź nie tworzy nowego zadania — model
+dostaje **trzy wiadomości** jako historię rozmowy:
+
+```
+user:      spotkanie 31 lutego o 15        ← pierwotne polecenie
+assistant: 31 lutego nie istnieje — na jaki dzień?   ← pytanie asystenta
+user:      chodziło mi o 28 lutego         ← Twoja odpowiedź
+```
+
+Prompt każe wtedy zinterpretować **pierwotne polecenie na nowo**, w świetle
+odpowiedzi. Efekt na żywo: model odtworzył tytuł „Spotkanie" i godzinę 15:00
+z pierwszego polecenia, choć odpowiedź zawierała tylko datę.
+
+Dwie zasady bezpieczeństwa różnią tę drogę od pierwszego zrozumienia:
+odpowiedź użytkownika **nigdy nie staje się tytułem** (to fragment informacji,
+nie nazwa zadania), a nieudana runda **nie kasuje** tego, co było już ustalone.
+
 ## Uruchomienie
 
 ```bash
@@ -85,6 +105,10 @@ php artisan task:add "jutro rano zapłacić za prąd" --raw   # + surowa odpowie
 php artisan task:list
 php artisan task:list --review      # tylko do weryfikacji
 php artisan task:list --all         # razem ze zrobionymi
+
+# odpowiedź na pytanie asystenta (zadanie do weryfikacji)
+php artisan task:answer 3 "chodziło mi o 28 lutego"
+php artisan task:answer 3            # zapyta interaktywnie
 
 # odhaczenie
 php artisan task:done 3
@@ -125,7 +149,7 @@ resolver — prompt nie może się rozjechać z implementacją.
 ./vendor/bin/pest
 ```
 
-69 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
+95 testów, **zero zapytań do prawdziwego AI** — odpowiedzi modelu są
 zafake'owane przez `TaskInterpreterAgent::fake()`. Dzięki temu testy sprawdzają
 też te odpowiedzi, których od prawdziwego modelu trudno się doczekać: brak
 tytułu, nieznany `anchor`, dzień tygodnia numer 9, próbę ustawienia statusu
@@ -137,6 +161,8 @@ Przypadki brzegowe z kryteriów akceptacji:
 - polecenie bez daty → `due_at = NULL` i status *otwarte*, **nie** do weryfikacji
 - „31 lutego" → `due_at` zostaje `NULL`, powód zapisany, zadanie nie przepada
 - model próbujący po cichu poprawić niemożliwą datę → nadal pytamy
+- runda doprecyzowania: odpowiedź nie staje się tytułem, nieudana runda nie
+  kasuje ustalonego terminu, powtórnie niemożliwa data wraca z nowym pytaniem
 
 ## Struktura
 
@@ -148,9 +174,23 @@ app/Assistant/
   Dates/DueAnchor.php            zamknięty zbiór odniesień do czasu
   Validation/                    odpowiedź AI jako niezaufane dane
   Support/TitleNormalizer.php    reguły tytułu w kodzie, nie w promptcie
+  Support/TaskPresenter.php      etykiety terminów dla CLI i frontendu
 config/assistant.php
 resources/views/prompts/task_interpreter.blade.php
+resources/js/Pages/Tasks.jsx     lista (Inertia + React)
+resources/js/Components/         AddTask, TaskItem, ReviewNotice
 ```
+
+### Frontend
+
+`http://Asystent.test` po `npm run build`. Inertia + React + Tailwind 4,
+jasny i ciemny motyw, grupy: Zaległe / Dzisiaj / Jutro / Nadchodzące /
+Bez terminu / Zrobione.
+
+**Daty formatuje PHP, nie JavaScript.** `TaskPresenter` jest jednym źródłem
+prawdy — używają go komendy w terminalu i frontend. Gdyby React formatował
+sam, liczyłby w strefie przeglądarki zamiast w strefie z `config/assistant.php`
+i aplikacja miałaby dwie różne odpowiedzi na pytanie „czy to jest dzisiaj".
 
 Komendy CLI to cienka skorupa nad `TaskIntake`. Kolumna `source` na zadaniu
 istnieje od początku — gdy dojdzie skrzynka mailowa albo transkrypcja rozmowy,

@@ -79,15 +79,12 @@ export default function TaskItem({ task, isNew }) {
                     )}
                 </div>
 
-                {!done && (task.has_due || task.needs_review) && (
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        {task.has_due && <DueChip task={task} />}
-
-                        {task.needs_review && task.clarifying_question && (
-                            <span className="text-[12.5px] text-amber-700/90 dark:text-amber-500/90">
-                                {task.clarifying_question}
-                            </span>
-                        )}
+                {/* Pytanie doprecyzowujace zyje w ramce weryfikacji nad lista,
+                    razem z polem odpowiedzi. Tutaj byloby drugim miejscem
+                    pokazujacym to samo. */}
+                {!done && task.has_due && (
+                    <div className="mt-0.5">
+                        <DueChip task={task} />
                     </div>
                 )}
             </div>

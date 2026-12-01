@@ -52,8 +52,14 @@ class TaskShowCommand extends Command
 
         foreach ($task->interpretations as $log) {
             $this->newLine();
-            $this->line('  <fg=gray>--- odpowiedz AI ('.($log->provider ?? '?').' / '
+            $this->line('  <fg=gray>--- '
+                .($log->is_clarification ? 'doprecyzowanie' : 'pierwsze zrozumienie')
+                .' ('.($log->provider ?? '?').' / '
                 .($log->model ?? '?').', '.($log->duration_ms ?? '?').' ms) ---</>');
+
+            if ($log->is_clarification) {
+                $this->line('  <fg=gray>twoja odpowiedz:</> '.$log->input);
+            }
 
             $this->line(collect(explode("\n", json_encode(
                 $log->raw_response,

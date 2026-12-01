@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import AddTask from '../Components/AddTask';
 import { MoonIcon, SparkIcon, SunIcon } from '../Components/Icons';
+import ReviewNotice from '../Components/ReviewNotice';
 import TaskItem from '../Components/TaskItem';
 
 /**
@@ -125,35 +126,6 @@ export default function Tasks({ tasks, today, timezone }) {
                 </footer>
             </div>
         </>
-    );
-}
-
-/**
- * Zadania do weryfikacji dostają osobną ramkę nad listą, bo to jedyne
- * miejsce, w którym aplikacja czegoś od użytkownika chce. Na liście byłyby
- * jednym z wielu wierszy.
- */
-function ReviewNotice({ tasks }) {
-    return (
-        <div className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-500/20 dark:bg-amber-500/[0.07]">
-            <p className="text-[13px] font-semibold text-amber-800 dark:text-amber-400">
-                Nie zapisałem terminu, bo nie byłem pewny
-            </p>
-
-            <ul className="mt-2.5 space-y-2.5">
-                {tasks.map((task) => (
-                    <li key={task.id} className="text-[13px] leading-5">
-                        <span className="font-medium text-neutral-800 dark:text-neutral-200">{task.title}</span>
-                        <span className="mx-1.5 text-amber-300 dark:text-amber-700">—</span>
-                        <span className="text-amber-800/80 dark:text-amber-400/80">{task.review_reason}</span>
-
-                        <div className="mt-0.5 text-[12.5px] text-neutral-500 dark:text-neutral-400">
-                            twoje polecenie: „{task.original_input}"
-                        </div>
-                    </li>
-                ))}
-            </ul>
-        </div>
     );
 }
 

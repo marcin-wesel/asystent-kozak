@@ -9,23 +9,24 @@ use App\Assistant\Dates\ResolvedDue;
 use App\Assistant\Exceptions\InterpretationFailed;
 use App\Assistant\Support\TitleNormalizer;
 use App\Assistant\Validation\InterpretationValidator;
-use App\Assistant\Validation\ValidatedInterpretation;
 use App\Enums\TaskStatus;
 use App\Models\AiInterpretation;
 use App\Models\Task;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
+use Laravel\Ai\Messages\AssistantMessage;
+use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Responses\StructuredAgentResponse;
 use Throwable;
 
 /**
  * Jedno wejscie dla wszystkich zrodel polecen.
  *
- * Dzis wola je komenda CLI. Kiedy dojdzie skrzynka mailowa, webhook albo
- * transkrypcja rozmowy telefonicznej, zawolaja dokladnie to samo - zmieni
- * sie tylko wartosc $source. Caly lancuch decyzyjny (AI -> walidacja ->
- * przeliczenie terminu -> status) zostaje w jednym miejscu, wiec kazde
- * nowe zrodlo dziedziczy te same zabezpieczenia.
+ * Dzis wolaja je komendy CLI i formularz w przegladarce. Kiedy dojdzie
+ * skrzynka mailowa albo transkrypcja rozmowy telefonicznej, zawolaja to samo -
+ * zmieni sie tylko wartosc $source. Caly lancuch decyzyjny (AI -> walidacja ->
+ * przeliczenie terminu -> status) zostaje w jednym miejscu, wiec kazde nowe
+ * zrodlo dziedziczy te same zabezpieczenia.
  */
 class TaskIntake
 {
@@ -36,7 +37,9 @@ class TaskIntake
     ) {}
 
     /**
-     * @param  string  $source  Skad przyszlo polecenie ('cli', 'mail', 'phone'...).
+     * Nowe polecenie - powstaje nowe zadanie.
+     *
+     * @param  string  $source  Skad przyszlo polecenie ('cli', 'web', 'mail'...).
      * @param  CarbonImmutable|null  $now  Punkt odniesienia dla terminow relatywnych.
      *
      * @throws InterpretationFailed Gdy w ogole nie udalo sie zapytac modelu.
@@ -44,20 +47,85 @@ class TaskIntake
     public function capture(string $input, string $source = 'cli', ?CarbonImmutable $now = null): IntakeResult
     {
         $now ??= CarbonImmutable::now();
+
+        $attempt = $this->interpret($input, $source, $now);
+
+        $task = $this->newTaskFrom($input, $source, $attempt);
+
+        $task->save();
+
+        $attempt->log->fill([
+            'task_id' => $task->id,
+            'validation_errors' => $attempt->interpretation->errors ?: null,
+            'resolved_due_at' => $attempt->due->dueAt,
+        ])->save();
+
+        return new IntakeResult($task, $attempt->log, $attempt->interpretation, $attempt->due);
+    }
+
+    /**
+     * Odpowiedz na pytanie asystenta - istniejace zadanie zostaje poprawione.
+     *
+     * Model dostaje trzy wiadomosci: pierwotne polecenie, swoje wlasne pytanie
+     * i odpowiedz uzytkownika. To prawdziwy dialog, nie sklejony napis -
+     * dzieki temu interpretuje polecenie na nowo, a nie traktuje odpowiedzi
+     * jako osobnego zadania.
+     *
+     * @throws InterpretationFailed Gdy w ogole nie udalo sie zapytac modelu.
+     */
+    public function clarify(Task $task, string $answer, ?CarbonImmutable $now = null): IntakeResult
+    {
+        $now ??= CarbonImmutable::now();
+
+        $history = [
+            new UserMessage($task->original_input),
+            new AssistantMessage($task->clarifying_question ?? 'Nie zrozumialem terminu. Na kiedy go ustawic?'),
+        ];
+
+        $attempt = $this->interpret($answer, $task->source, $now, $history, isClarification: true);
+
+        $this->applyClarification($task, $attempt);
+
+        $task->save();
+
+        $attempt->log->fill([
+            'task_id' => $task->id,
+            'validation_errors' => $attempt->interpretation->errors ?: null,
+            'resolved_due_at' => $attempt->due->dueAt,
+        ])->save();
+
+        return new IntakeResult($task, $attempt->log, $attempt->interpretation, $attempt->due);
+    }
+
+    /**
+     * Zapytanie do modelu plus walidacja i przeliczenie terminu. Wspolne dla
+     * obu drog - zadne zrodlo ani zadna runda nie moze tego ominac.
+     *
+     * @param  list<UserMessage|AssistantMessage>  $history
+     *
+     * @throws InterpretationFailed
+     */
+    private function interpret(
+        string $input,
+        string $source,
+        CarbonImmutable $now,
+        array $history = [],
+        bool $isClarification = false,
+    ): InterpretationAttempt {
         $startedAt = microtime(true);
 
         $log = new AiInterpretation([
             'source' => $source,
+            'is_clarification' => $isClarification,
             'input' => $input,
             'model' => config('assistant.ai.model'),
         ]);
 
         try {
-            $response = $this->ask($input, $now);
+            $response = $this->ask($input, $now, $history);
         } catch (Throwable $e) {
             // Zapytanie nie doszlo (brak klucza, timeout, model niedostepny).
-            // Nie tworzymy zadania - nie znamy nawet tytulu - ale wpis
-            // w dzienniku zostaje, zeby bylo widac, co sie stalo.
+            // Wpis w dzienniku zostaje, zeby bylo widac, co sie stalo.
             $log->fill([
                 'error' => $e->getMessage(),
                 'duration_ms' => $this->elapsed($startedAt),
@@ -84,23 +152,22 @@ class TaskIntake
             )
             : ResolvedDue::none();
 
-        $task = $this->buildTask($input, $source, $interpretation, $due);
-
-        $task->save();
-
-        $log->fill([
-            'task_id' => $task->id,
-            'validation_errors' => $interpretation->errors ?: null,
-            'resolved_due_at' => $due->dueAt,
-        ])->save();
-
-        return new IntakeResult($task, $log, $interpretation, $due);
+        return new InterpretationAttempt($log, $interpretation, $due);
     }
 
-    private function ask(string $input, CarbonImmutable $now): StructuredAgentResponse
+    /**
+     * @param  list<UserMessage|AssistantMessage>  $history
+     */
+    private function ask(string $input, CarbonImmutable $now, array $history): StructuredAgentResponse
     {
+        $agent = new TaskInterpreterAgent($now);
+
+        if ($history !== []) {
+            $agent = $agent->withMessages($history);
+        }
+
         /** @var StructuredAgentResponse $response */
-        $response = (new TaskInterpreterAgent($now))->prompt(
+        $response = $agent->prompt(
             $input,
             model: config('assistant.ai.model'),
             timeout: config('assistant.ai.timeout'),
@@ -114,16 +181,14 @@ class TaskIntake
      * czy zadanie jest gotowe, czy wymaga jego oka. Zadne z rozgalezien nie
      * zapisuje terminu, ktorego nie dalo sie wyliczyc.
      */
-    private function buildTask(
-        string $input,
-        string $source,
-        ValidatedInterpretation $interpretation,
-        ResolvedDue $due,
-    ): Task {
+    private function newTaskFrom(string $input, string $source, InterpretationAttempt $attempt): Task
+    {
         $task = new Task([
             'original_input' => $input,
             'source' => $source,
         ]);
+
+        $interpretation = $attempt->interpretation;
 
         // 1. Odpowiedz modelu nie przeszla walidacji. Zadanie i tak powstaje -
         //    polecenie uzytkownika nie moze zniknac - ale z tytulem przepisanym
@@ -141,14 +206,59 @@ class TaskIntake
 
         $title = $this->titles->normalize($interpretation->title);
 
-        if ($title === '') {
-            $title = Str::limit($input, config('assistant.title.max_length'), '');
+        $task->fill([
+            'title' => $title !== ''
+                ? $title
+                : Str::limit($input, config('assistant.title.max_length'), ''),
+        ]);
+
+        return $this->applyDue($task, $attempt);
+    }
+
+    /**
+     * Zastosowanie wyniku rundy doprecyzowania do istniejacego zadania.
+     *
+     * Rozni sie od pierwszego zrozumienia dwiema zasadami bezpieczenstwa:
+     * odpowiedz uzytkownika nigdy nie staje sie tytulem (to fragment
+     * informacji, nie nazwa zadania), a nieudana runda nie kasuje tego,
+     * co bylo juz ustalone.
+     */
+    private function applyClarification(Task $task, InterpretationAttempt $attempt): void
+    {
+        $interpretation = $attempt->interpretation;
+
+        if (! $interpretation->passed) {
+            $task->fill([
+                'review_reason' => 'Nie zrozumialem odpowiedzi modelu na doprecyzowanie. '
+                    .$interpretation->errorSummary(),
+                'clarifying_question' => 'Spróbuj napisać termin inaczej - na przykład "28 lutego o 15".',
+            ]);
+
+            return;
         }
 
-        $task->fill(['title' => $title]);
+        // Tytul aktualizujemy tylko wtedy, gdy model faktycznie go zmienil
+        // na podstawie odpowiedzi. Pusty albo rowny odpowiedzi uzytkownika
+        // zostawiamy w spokoju.
+        $title = $this->titles->normalize($interpretation->title);
 
-        // 2. Model wskazal termin, ale nie da sie go wyliczyc - najczesciej
-        //    data, ktorej nie ma w kalendarzu. Bledna data NIE wchodzi do bazy.
+        if ($title !== '') {
+            $task->fill(['title' => $title]);
+        }
+
+        $this->applyDue($task, $attempt);
+    }
+
+    /**
+     * Wspolne dla obu drog: zapisanie terminu i wynikajacego z niego statusu.
+     */
+    private function applyDue(Task $task, InterpretationAttempt $attempt): Task
+    {
+        $interpretation = $attempt->interpretation;
+        $due = $attempt->due;
+
+        // Model wskazal termin, ale nie da sie go wyliczyc - najczesciej data,
+        // ktorej nie ma w kalendarzu. Bledna data NIE wchodzi do bazy.
         if ($due->isUnresolvable()) {
             return $task->fill([
                 'due_at' => null,
@@ -157,8 +267,6 @@ class TaskIntake
                 'review_reason' => $due->problem,
                 // Gdy model sam sformulowal watpliwosc, jego pytanie jest
                 // zwykle lepsze od naszego ogolnego - zna kontekst polecenia.
-                // Dlatego pytamy jego slowami, a powod techniczny zostaje
-                // w review_reason.
                 'clarifying_question' => $interpretation->note
                     ?? 'Na kiedy mam ustawic termin?',
             ]);
@@ -169,9 +277,8 @@ class TaskIntake
             'due_has_time' => $due->hasTime,
         ]);
 
-        // 3. Termin policzony poprawnie, ale model sam zglasza watpliwosc.
-        //    Zadanie zostaje z terminem, tylko oznaczone do przejrzenia -
-        //    z pytaniem modelu, jesli je sformulowal.
+        // Termin policzony poprawnie, ale model sam zglasza watpliwosc.
+        // Zadanie zostaje z terminem, tylko oznaczone do przejrzenia.
         if ($interpretation->isUncertain()) {
             return $task->fill([
                 'status' => TaskStatus::NeedsReview,
@@ -181,7 +288,14 @@ class TaskIntake
             ]);
         }
 
-        return $task->fill(['status' => TaskStatus::Open]);
+        // Wszystko sie zgadza - zadanie jest gotowe, a slady watpliwosci
+        // czyscimy, zeby interfejs nie pokazywal pytania, na ktore juz
+        // odpowiedziano.
+        return $task->fill([
+            'status' => TaskStatus::Open,
+            'review_reason' => null,
+            'clarifying_question' => null,
+        ]);
     }
 
     private function elapsed(float $startedAt): int

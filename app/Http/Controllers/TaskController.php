@@ -61,6 +61,36 @@ class TaskController extends Controller
         return back()->with('created', $this->presenter->toArray($result->task));
     }
 
+    /**
+     * Odpowiedz na pytanie asystenta. Zadanie nie powstaje na nowo - to samo
+     * zadanie zostaje poprawione, a dialog idzie do modelu jako historia
+     * rozmowy.
+     */
+    public function clarify(Request $request, Task $task, TaskIntake $intake): RedirectResponse
+    {
+        $validated = $request->validate([
+            'answer' => ['required', 'string', 'min:1', 'max:1000'],
+        ], [
+            'answer.required' => 'Napisz odpowiedz, zebym mial co zrozumiec.',
+        ]);
+
+        if (! $task->needsReview()) {
+            // Ktos odpowiada na pytanie, ktore zdazylo zostac rozwiazane
+            // w innej karcie. Nic nie psujemy i nie wolamy modelu po nic.
+            return back();
+        }
+
+        try {
+            $intake->clarify($task, $validated['answer']);
+        } catch (InterpretationFailed $e) {
+            return back()->withInput()->withErrors([
+                "clarify.{$task->id}" => $e->getMessage(),
+            ]);
+        }
+
+        return back();
+    }
+
     public function toggle(Task $task): RedirectResponse
     {
         $task->status === TaskStatus::Done
