@@ -111,7 +111,12 @@ nie nazwa zadania), a nieudana runda **nie kasuje** tego, co było już ustalone
 
 ```bash
 composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
 php artisan migrate
+npm run build          # public/build jest w .gitignore — bez tego strona bedzie pusta
 ```
 
 W `.env` ustaw klucz z [openrouter.ai/keys](https://openrouter.ai/keys):
@@ -220,7 +225,8 @@ resources/js/Components/         AddTask, TaskItem, ReviewNotice
 
 ### Frontend
 
-`http://Asystent.test` po `npm run build`. Inertia + React + Tailwind 4,
+`http://asystent.test` po `npm run build` (katalog `public/build` nie jest
+w repo). Inertia + React + Tailwind 4,
 jasny i ciemny motyw, grupy: Zaległe / Dzisiaj / Jutro / Nadchodzące /
 Bez terminu / Zrobione.
 
