@@ -238,3 +238,7 @@ i aplikacja miałaby dwie różne odpowiedzi na pytanie „czy to jest dzisiaj".
 Komendy CLI to cienka skorupa nad `TaskIntake`. Kolumna `source` na zadaniu
 istnieje od początku — gdy dojdzie skrzynka mailowa albo transkrypcja rozmowy,
 zawołają to samo wejście i odziedziczą te same zabezpieczenia.
+
+## Licencja
+
+[MIT](LICENSE) — rób z tym co chcesz, bez gwarancji.
